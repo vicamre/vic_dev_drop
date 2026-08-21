@@ -970,6 +970,17 @@ final class StashViewModel: ObservableObject {
         }
     }
 
+    /// Kopierer en vilk\u{00E5}rlig liste med tekst-utklipp som \u{00E9}n blokk,
+    /// uten \u{00E5} r\u{00F8}re resten av utklippene (brukes av Lenker-fanens seksjoner).
+    func copyEntriesAsText(_ entries: [ClipboardEntry], label: String) {
+        let texts = entries.filter { $0.kind == .text }.map { $0.text }
+        guard !texts.isEmpty else { return }
+        let blanks = max(0, clipboardCopyBlankLines)
+        let separator = String(repeating: "\n", count: blanks + 1)
+        copyTextToPasteboard(texts.joined(separator: separator))
+        showToast("\(label) kopiert!")
+    }
+
     func exportSelectedClipboardEntries() {
         let selected = clipboardEntries.filter { selectedClipboardIds.contains($0.id) }
         guard !selected.isEmpty else { return }

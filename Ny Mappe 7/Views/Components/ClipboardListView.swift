@@ -408,6 +408,66 @@ struct ClipboardListView: View {
         }
     }
 
+    private var newGroupInlineRow: some View {
+        HStack(spacing: 5) {
+            if showNewGroupField {
+                TextField("Gruppenavn\u{2026}", text: $newGroupName)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 10, design: .rounded))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Design.buttonTint)
+                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 5)
+                            .stroke(Design.accent.opacity(0.4), lineWidth: 0.6)
+                    )
+                    .focused($isNewGroupFocused)
+                    .onSubmit { commitNewGroup() }
+                    .frame(maxWidth: 140)
+                Button(action: { commitNewGroup() }) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(Design.accent)
+                        .padding(5)
+                }
+                .buttonStyle(.plain)
+                Button(action: {
+                    showNewGroupField = false
+                    newGroupName = ""
+                }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(Design.subtleText)
+                        .padding(5)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button(action: {
+                    showNewGroupField = true
+                    isNewGroupFocused = true
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "folder.badge.plus")
+                            .font(.system(size: 9))
+                        Text("Ny gruppe")
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                    }
+                    .foregroundColor(Design.subtleText)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Design.buttonTint)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("Lag ny gruppe")
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, 2)
+    }
+
     private func commitNewGroup() {
         let trimmed = newGroupName.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
@@ -512,6 +572,12 @@ struct ClipboardListView: View {
                 let orderedIds = sections.flatMap { $0.entries.map(\.id) }
                 ForEach(sections) { section in
                     groupSectionView(section, orderedIds: orderedIds)
+                }
+
+                // I enkel modus finnes ikke handlingsraden med «Gruppe»-knappen,
+                // s\u{00E5} gruppeoppretting m\u{00E5} v\u{00E6}re tilgjengelig her.
+                if viewModel.isLightVersion {
+                    newGroupInlineRow
                 }
 
                 if sections.allSatisfy({ $0.entries.isEmpty }) && !viewModel.clipboardSearchText.isEmpty {
@@ -636,10 +702,32 @@ struct ClipboardListView: View {
                 if ordered.isEmpty {
                     emptyHint(icon: "link", title: "Ingen lenker enn\u{00E5}", subtitle: "Kopier en lenke, s\u{00E5} havner den her")
                 } else {
+                    HStack {
+                        Button(action: {
+                            viewModel.copyEntriesAsText(ordered, label: "Alle lenker")
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "doc.on.doc")
+                                    .font(.system(size: 9, weight: .medium))
+                                Text("Kopier alle (\(ordered.count))")
+                                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            }
+                            .foregroundColor(Design.accent)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Design.accent.opacity(0.12))
+                            .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Kopier alle lenkene som tekst \u{2014} uten \u{00E5} r\u{00F8}re resten av utklippene")
+                        Spacer()
+                    }
                     ForEach(services, id: \.1) { service, title in
                         let svcEntries = ordered.filter { LinkClassifier.group(for: $0.text) == service }
                         if !svcEntries.isEmpty {
-                            sectionHeader(title: title, count: svcEntries.count)
+                            sectionHeader(title: title, count: svcEntries.count, onCopy: {
+                                viewModel.copyEntriesAsText(svcEntries, label: title)
+                            })
                             entriesView(svcEntries, orderedIds: orderedIds)
                         }
                     }
@@ -677,7 +765,7 @@ struct ClipboardListView: View {
         }
     }
 
-    private func sectionHeader(title: String, count: Int) -> some View {
+    private func sectionHeader(title: String, count: Int, onCopy: (() -> Void)? = nil) -> some View {
         HStack(spacing: 6) {
             Text(title)
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
@@ -690,6 +778,23 @@ struct ClipboardListView: View {
                 .background(Design.buttonTint)
                 .clipShape(Capsule())
             Spacer()
+            if let onCopy = onCopy {
+                Button(action: onCopy) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 8, weight: .medium))
+                        Text("Kopier")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    }
+                    .foregroundColor(Design.subtleText)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Design.buttonTint)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("Kopier alle i denne seksjonen")
+            }
         }
         .padding(.horizontal, 6)
         .padding(.top, 4)
