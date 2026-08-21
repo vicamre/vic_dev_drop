@@ -266,11 +266,9 @@ final class StashViewModel: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] note in
-            Task { @MainActor in
-                let detail = (note.userInfo?["error"] as? String) ?? "ukjent feil"
-                self?.errorMessage = "Kunne ikke lagre data: \(detail). Endringene dine er fortsatt i minnet \u{2014} prøv å lukke og åpne appen, eller sjekk diskplass."
-                self?.showError = true
-            }
+            let detail = (note.userInfo?["error"] as? String) ?? "ukjent feil"
+            self?.errorMessage = "Kunne ikke lagre data: \(detail). Endringene dine er fortsatt i minnet \u{2014} prøv å lukke og åpne appen, eller sjekk diskplass."
+            self?.showError = true
         }
 
         NotificationCenter.default.addObserver(
@@ -278,10 +276,8 @@ final class StashViewModel: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] note in
-            Task { @MainActor in
-                let source = (note.userInfo?["recoveredFrom"] as? String) ?? "backup"
-                self?.showToast("Gjenopprettet fra \(source)", duration: 3.0)
-            }
+            let source = (note.userInfo?["recoveredFrom"] as? String) ?? "backup"
+            self?.showToast("Gjenopprettet fra \(source)", duration: 3.0)
         }
     }
 
